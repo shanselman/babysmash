@@ -37,6 +37,9 @@ namespace BabySmash
             var args = e.Args;
             Controller.ShowFps = args.Contains("--fps") || args.Contains("-fps");
 
+            // Carry settings over from the previous version (must run before anything saves settings)
+            UpgradeSettingsFromPreviousVersion();
+
             // Auto-detect GPU capability on first run
             AutoDetectVisualEffects();
 
@@ -47,6 +50,38 @@ namespace BabySmash
             if (shouldLaunch)
             {
                 Controller.Instance.Launch();
+            }
+        }
+
+        private static void UpgradeSettingsFromPreviousVersion()
+        {
+            // User settings are stored per version (%LOCALAPPDATA%\...\<version>\user.config),
+            // so a new release starts with defaults unless we copy the previous version's values.
+            // UpgradeRequired defaults to true and is only saved as false after an upgrade,
+            // so this runs once per new version.
+            try
+            {
+                if (!Settings.Default.UpgradeRequired)
+                    return;
+
+                Settings.Default.Upgrade();
+                Settings.Default.UpgradeRequired = false;
+                Settings.Default.Save();
+            }
+            catch (Exception ex)
+            {
+                // A broken old settings file shouldn't stop the game from starting.
+                // Don't retry next launch, or a late upgrade could overwrite settings changed since.
+                Debug.WriteLine($"Settings upgrade failed: {ex.Message}");
+                try
+                {
+                    Settings.Default.UpgradeRequired = false;
+                    Settings.Default.Save();
+                }
+                catch (Exception saveEx)
+                {
+                    Debug.WriteLine($"Saving settings after failed upgrade also failed: {saveEx.Message}");
+                }
             }
         }
 
