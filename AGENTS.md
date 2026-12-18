@@ -54,6 +54,9 @@ Quick context for coding agents working on BabySmash.
 
 ## Settings
 - Windows: `Properties/Settings.settings` and `Properties/Settings.Designer.cs`
+  - Stored per version (`%LOCALAPPDATA%\...\<version>\user.config`).
+    `App.xaml.cs` calls `Settings.Default.Upgrade()` once per new version (`UpgradeRequired` setting) so
+    settings survive updates. Keep that call before anything that saves settings.
 - Linux: JSON settings via `BabySmash.Linux/Platform/LinuxSettingsService.cs` (~/.config/babysmash/settings.json)
 
 ## Where to look first
