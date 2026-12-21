@@ -63,8 +63,16 @@ Quick context for coding agents working on BabySmash.
 - Windows gameplay: `Controller.cs`, `MainWindow.xaml.cs`
 - Linux gameplay: `BabySmash.Linux/MainWindow.axaml.cs`
 
-## Testing
-- No automated test suite currently.
+## Definition of done
+- Report the tested revision (including local changes), commands and observations. Mark build,
+  behavior, hardware and release evidence separately: pass, fail, unverified or not applicable.
+- Windows: `pwsh -NoProfile -File .\scripts\verify.ps1` builds Release and checks settings migration
+  without starting the game. A build alone does not prove behavior. For Linux changes also build
+  `dotnet build BabySmash.Linux/BabySmash.Linux.csproj -c Release` and check the affected behavior.
+- For changes to Windows settings, startup or packaging, verify an installed upgrade from the
+  previous release in a fresh Windows Sandbox. Never install or launch the keyboard-hook app on
+  the active desktop for verification. See [the repo /verify skill](.github/skills/verify/SKILL.md)
+  for the control case, evidence and how to report missing proof.
 - Basic manual smoke checks:
   - Windows: shapes render, sounds/tts fire, options dialog opens, update check does not block launch, keyboard hook blocks system keys.
   - Linux: shapes render, sounds/tts fire (espeak/paplay installed), options dialog opens, multi-monitor windows appear.

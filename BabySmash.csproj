@@ -47,6 +47,7 @@
     <None Remove="BuildProcessTemplates\**" />
     <Page Remove="BuildProcessTemplates\**" />
     <Compile Remove="BuildProcessTemplates\**" />
+    <Compile Remove="scripts\VerifySettings.cs" />
     <!-- Exclude Linux project from Windows build -->
     <Compile Remove="BabySmash.Linux\**" />
     <None Remove="BabySmash.Linux\**" />
