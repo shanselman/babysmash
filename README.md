@@ -63,17 +63,23 @@ BabySmash blocks most keyboard shortcuts, but **Windows touchpad gestures** (lik
 #### Option 1: Package Manager (Recommended)
 
 **Debian/Ubuntu:**
+
+Download the `babysmash_<version>_amd64.deb` asset from the
+[latest release](https://github.com/shanselman/babysmash/releases/latest).
+Open a terminal in the directory containing the downloaded package, then run:
+
 ```bash
-# Download the .deb package from the latest release
-wget https://github.com/shanselman/babysmash/releases/latest/download/babysmash_*_amd64.deb
 sudo dpkg -i babysmash_*_amd64.deb
 sudo apt-get install -f  # Install dependencies if needed
 ```
 
 **Fedora/RHEL/CentOS:**
+
+Download the `babysmash-<version>-<release>.x86_64.rpm` asset from the
+[latest release](https://github.com/shanselman/babysmash/releases/latest).
+Open a terminal in the directory containing the downloaded package, then run:
+
 ```bash
-# Download the .rpm package from the latest release
-wget https://github.com/shanselman/babysmash/releases/latest/download/babysmash-*.x86_64.rpm
 sudo rpm -i babysmash-*.x86_64.rpm
 # or on Fedora:
 sudo dnf install babysmash-*.x86_64.rpm
