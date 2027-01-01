@@ -94,6 +94,12 @@ Quick context for coding agents working on BabySmash.
   - `.deb` package (Debian/Ubuntu) via nfpm
   - `.rpm` package (Fedora/RHEL) via nfpm
   - Tarball with `babysmash`, desktop entry, icon, and README
+- nfpm is pinned and source-built with an explicit Go toolchain and compile settings in `build.yml`.
+  Only branch pushes save its exact-key binary cache; GitHub isolates branches from main/releases.
+  PRs and releases only restore it. Invalid entries
+  rebuild from source; an immutable bad entry needs a cache-key epoch bump to stop repeated rebuilds.
+  `go version -m` proves the module version (`nfpm --version` can say `dev`). On Linux with Go and
+  PyYAML, run `python3 scripts/verify-nfpm-cache.py --output /absolute/new/scratch` for cache regressions.
 - Release is created via `softprops/action-gh-release` with all artifacts.
 
 ## Release packaging
