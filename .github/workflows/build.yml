@@ -18,6 +18,17 @@ permissions:
 jobs:
   build-linux:
     runs-on: ubuntu-latest
+    env:
+      NFPM_VERSION: v2.49.2
+      GOTOOLCHAIN: go1.27.5
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOOS: linux
+      GOARCH: amd64
+      GOAMD64: v1
+      CGO_ENABLED: '0'
+      GOFLAGS: ''
+      GOEXPERIMENT: ''
     
     steps:
     - name: Checkout code
@@ -61,14 +72,64 @@ jobs:
           -p:PublishSingleFile=true \
           --self-contained
 
-    - name: Install nfpm
+    - name: Identify nfpm build inputs
+      id: nfpm-inputs
       run: |
-        echo "Installing nfpm..."
-        go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
-        echo "$HOME/go/bin" >> $GITHUB_PATH
+        inputs=$(go env -json GOVERSION GOOS GOARCH GOAMD64 CGO_ENABLED GOFLAGS GOEXPERIMENT | sha256sum | cut -d ' ' -f 1)
+        echo "hash=$inputs" >> "$GITHUB_OUTPUT"
+        echo "GOBIN=$RUNNER_TEMP/nfpm-bin" >> "$GITHUB_ENV"
+
+    - name: Restore source-built nfpm
+      id: nfpm-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/nfpm-bin
+        key: nfpm-source-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.NFPM_VERSION }}-${{ steps.nfpm-inputs.outputs.hash }}-${{ hashFiles('.github/workflows/build.yml') }}
+
+    - name: Install nfpm
+      shell: bash
+      run: |
+        valid_nfpm() {
+          test -x "$GOBIN/nfpm" &&
+          (cd "$GOBIN" && sha256sum --check --status nfpm.sha256) &&
+          go version -m "$GOBIN/nfpm" | awk -v version="$NFPM_VERSION" -v toolchain="$GOTOOLCHAIN" '
+            NR == 1 && $2 == toolchain { compiler = 1 }
+            $1 == "path" && $2 == "github.com/goreleaser/nfpm/v2/cmd/nfpm" { command = 1 }
+            $1 == "mod" && $2 == "github.com/goreleaser/nfpm/v2" && $3 == version { module = 1 }
+            $1 == "build" && $2 == "CGO_ENABLED=0" { cgo = 1 }
+            $1 == "build" && $2 == "GOOS=linux" { os = 1 }
+            $1 == "build" && $2 == "GOARCH=amd64" { arch = 1 }
+            $1 == "build" && $2 == "GOAMD64=v1" { cpu = 1 }
+            END { exit !(compiler && command && module && cgo && os && arch && cpu) }
+          ' &&
+          "$GOBIN/nfpm" --version
+        }
+
+        if ! valid_nfpm; then
+          echo "::notice::nfpm cache missing or invalid; building $NFPM_VERSION from source."
+          mkdir -p "$GOBIN"
+          rm -f "$GOBIN/nfpm" "$GOBIN/nfpm.sha256"
+          go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@$NFPM_VERSION"
+          (cd "$GOBIN" && sha256sum nfpm > nfpm.sha256)
+          if ! valid_nfpm; then
+            echo "::error::Source-built nfpm failed checksum, build metadata or execution validation."
+            exit 1
+          fi
+        fi
+        echo "$GOBIN" >> "$GITHUB_PATH"
+
+    # GitHub scopes branch caches; PR output is never saved for main or releases.
+    - name: Cache source-built nfpm
+      if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && steps.nfpm-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ runner.temp }}/nfpm-bin
+        key: ${{ steps.nfpm-cache.outputs.cache-primary-key }}
 
     - name: Verify nfpm installation
-      run: nfpm --version
+      run: |
+        go version -m "$GOBIN/nfpm"
+        nfpm --version
 
     - name: Create .deb package
       run: |
